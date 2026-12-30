@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music Player</title>
+<style>
+:root{--bg:#101014;--card:#1c1c24;--text:#f2f2f5;--mute:#9a9aa8;--accent:#1ed760}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;padding-bottom:230px}
+main{max-width:960px;margin:auto;padding:16px}
+h1{font-size:1.4rem;margin-bottom:12px}
+h2{font-size:1.05rem;margin:18px 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+button,input{font:inherit;color:inherit;border:0;border-radius:8px}
+button{background:var(--card);padding:6px 12px;cursor:pointer}
+form{display:flex;gap:8px}
+input[type=search],input[type=text]{flex:1;min-width:0;background:var(--card);padding:10px}
+.go{background:var(--accent);color:#000;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.mix{height:90px;text-align:left;padding:12px;font-weight:600;display:flex;align-items:flex-end}
+.row{display:flex;align-items:center;gap:8px;padding:8px;border-radius:8px}
+.row:hover{background:var(--card)}
+.row img{width:44px;height:44px;border-radius:6px;object-fit:cover}
+.info{flex:1;min-width:0;cursor:pointer;background:none;text-align:left;padding:0}
+.info b,.info small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+small,.msg{color:var(--mute)}
+.msg{padding:14px 0}
+.on{color:var(--accent)}
+#dock{position:fixed;left:0;right:0;bottom:0;background:#17171e;border-top:1px solid #2a2a35}
+#player{max-width:720px;margin:auto;padding:8px 16px}
+#art{display:none}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.cover{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--card);display:grid;place-items:center;font-size:2.5rem}
+.card{text-align:left;padding:8px}
+.card b,.card small{display:block;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head{display:flex;gap:14px;align-items:center;margin:12px 0}
+.head .cover{width:130px;flex:none;cursor:pointer;overflow:hidden}
+.head input{width:100%;font-size:1.2rem;font-weight:600}
+@media (min-width:900px){
+  body{padding:0 340px 70px 0}
+  #player,#player[hidden]{display:block!important;position:fixed;top:0;right:0;bottom:55px;width:340px;padding:16px;background:#17171e;border-left:1px solid #2a2a35;overflow-y:auto}
+  #art{display:grid;margin-bottom:10px;font-size:4rem}
+  #art[hidden]{display:none!important}
+  video{max-height:none;margin-bottom:10px;border-radius:10px}
+  #now{white-space:normal;text-align:center;margin:6px 0}
+  .controls{flex-wrap:wrap;justify-content:center}
+  .controls input{flex-basis:100%;order:1}
+  .controls small{order:2}
+}
+video{width:100%;max-height:38vh;background:#000;display:block}
+#now{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.9rem}
+.controls{display:flex;gap:8px;align-items:center;margin-top:6px}
+.controls input{flex:1;min-width:0;accent-color:var(--accent)}
+nav{display:flex;justify-content:center;gap:8px;padding:8px}
+nav button{font-size:.8rem;padding:6px 18px}
+nav button.active{background:var(--accent);color:#000}
+dialog{background:var(--card);color:var(--text);border:0;border-radius:12px;padding:16px;margin:auto;width:min(320px,90vw)}
+dialog button{display:block;width:100%;margin-top:8px;background:#2a2a35}
+body{min-height:100vh}
+#bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
+  background:radial-gradient(circle at 12% 18%,#3b1d6e 0,transparent 42%),radial-gradient(circle at 70% 35%,#0d4f5c 0,transparent 40%),radial-gradient(circle at 30% 85%,#6e1d45 0,transparent 42%),var(--bg)}
+#bgart{position:absolute;inset:-60px;background-size:cover;background-position:center;filter:blur(60px);opacity:.3}
+#bg span{position:absolute;bottom:-60px;font-size:2rem;opacity:.14;animation:float 24s linear infinite}
+@keyframes float{to{transform:translateY(-115vh) rotate(40deg)}}
+@media (prefers-reduced-motion:reduce){#bg span{display:none}}
+#extras,#videoTools{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin-top:8px;font-size:.85rem}
+#videoTools[hidden]{display:none}
+#extras select,#videoTools select{background:var(--card);color:var(--text);border:0;border-radius:8px;padding:6px;font:inherit}
+#volume{width:90px;accent-color:var(--accent)}
+#lyrics{white-space:pre-wrap;overflow-y:auto;max-height:20vh;margin-top:8px;text-align:center;line-height:1.6;font-size:.9rem}
+@media (min-width:900px){#lyrics{max-height:none}}
+.artist{background:var(--card);border-radius:8px;text-align:center}
+.artist .face{width:100%;background:none;padding:0}
+.artist .cover,.cover.round{border-radius:50%}
+.artist>button:last-child{margin-top:6px;background:#2a2a35;font-size:.85rem}
+.head h2{margin:0}
+#source{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:.85rem}
+#source select{background:var(--card);color:var(--text);border:0;border-radius:8px;padding:6px;font:inherit}
+#ytbox{width:100%;height:200px;background:#000}
+#ytbox iframe{width:100%;height:100%;border:0}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+header h1{margin:0}
+#hello,#syncStatus{margin:4px 0 8px;color:var(--mute)}
+#hello:empty,#syncStatus:empty{display:none}
+#loginForm{flex-direction:column;margin-top:8px}
+#loginForm input{background:var(--bg);padding:10px;width:100%}
+dialog #loginForm button{background:var(--accent)}
+#loginMessage{margin-top:8px;font-size:.85rem}
+dialog a{color:var(--accent)}
+.legal{margin-top:24px;text-align:center;font-size:.8rem}
+.legal a{color:var(--mute)}
+</style>
+</head>
+<body>
+<div id="bg"><div id="bgart"></div></div>
+<main>
+  <header><h1 id="heading">Music</h1><button id="account">👤 Log in</button></header>
+  <p id="hello"></p>
+  <p id="syncStatus" role="status"></p>
+  <div id="browse">
+    <form id="search">
+      <input type="search" id="query" aria-label="Search" maxlength="100">
+      <button class="go">Search</button>
+    </form>
+    <div id="source">
+      <label>Source <select id="sourcePick"><option value="archive">Internet Archive files</option><option value="youtube">YouTube</option></select></label>
+    </div>
+    <div id="content"></div>
+  </div>
+  <div id="library" hidden></div>
+  <p class="legal"><a href="privacy.html" target="_blank">Privacy</a> · <a href="terms.html" target="_blank">Terms</a></p>
+</main>
+
+<div id="dock">
+  <div id="player" hidden>
+    <div id="art" class="cover">🎵</div>
+    <video id="media" playsinline hidden></video>
+    <div id="ytbox" hidden><div id="ytplayer"></div></div>
+    <div id="now">Nothing playing yet</div>
+    <div class="controls">
+      <button id="prev" aria-label="Previous">⏮</button>
+      <button id="play" aria-label="Play or pause">▶</button>
+      <button id="next" aria-label="Next">⏭</button>
+      <input type="range" id="seek" value="0" min="0" max="100" aria-label="Seek">
+      <small id="time">0:00 / 0:00</small>
+    </div>
+    <div id="extras">
+      <button id="back10" title="Back 10 seconds">⏪ 10</button>
+      <button id="fwd10" title="Forward 10 seconds">10 ⏩</button>
+      <button id="loop" title="Repeat this one">🔁</button>
+      <select id="speed" aria-label="Playback speed">
+        <option value="0.5">0.5x</option><option value="0.75">0.75x</option><option value="1" selected>1x</option>
+        <option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2x</option>
+      </select>
+      <button id="lyricsBtn">📝 Lyrics</button>
+      <button id="follow" hidden></button>
+      <label>🔊 <input type="range" id="volume" min="0" max="1" step="0.05" value="1" aria-label="Volume"></label>
+    </div>
+    <div id="videoTools" hidden>
+      <label>Quality <select id="quality"></select></label>
+      <button id="full">⛶ Full screen</button>
+      <button id="pip">⧉ Mini player</button>
+    </div>
+    <div id="lyrics" hidden></div>
+  </div>
+  <nav>
+    <button data-tab="music">🎵 Music</button>
+    <button data-tab="video">🎬 Video</button>
+    <button data-tab="library">📚 Library</button>
+  </nav>
+</div>
+
+<dialog id="picker"></dialog>
+<dialog id="login">
+  <div id="signedOut">
+    <b>Your account</b>
+    <form id="loginForm">
+      <input type="text" id="fullName" placeholder="Name (for sign up)" autocomplete="name">
+      <input type="email" id="email" placeholder="Email" required autocomplete="email">
+      <input type="password" id="password" placeholder="Password" required minlength="8" autocomplete="current-password">
+      <button class="go">Log in</button>
+    </form>
+    <button id="signup">Create account</button>
+  </div>
+  <div id="signedIn" hidden><b id="who"></b><button id="logout">Log out</button><button id="deleteAccount">Delete my account</button></div>
+  <p id="loginMessage" role="status"></p>
+  <p><a href="privacy.html" target="_blank">Privacy</a> · <a href="terms.html" target="_blank">Terms</a></p>
+  <button id="closeLogin">Close</button>
+</dialog>
+
+<script src="app.js"></script>
+<script type="module" src="account.js"></script>
+</body>
+</html>
